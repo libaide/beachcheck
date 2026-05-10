@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">BeachCheck icon</title>
+  <defs>
+    <linearGradient id="bg" x1="80" y1="40" x2="440" y2="472" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#071111"/>
+      <stop offset="0.58" stop-color="#047857"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="152" fill="none" stroke="#ecfeff" stroke-opacity="0.34" stroke-width="18"/>
+  <path d="M132 292c36-34 72-34 108 0s72 34 108 0 62-34 92-8" fill="none" stroke="#ecfeff" stroke-width="22" stroke-linecap="round"/>
+  <path d="M162 222c30-24 61-24 91 0s61 24 92 0" fill="none" stroke="#a7f3d0" stroke-width="18" stroke-linecap="round"/>
+  <text x="256" y="190" text-anchor="middle" fill="#ecfeff" font-family="Arial, Helvetica, sans-serif" font-size="76" font-weight="900">BC</text>
+</svg>

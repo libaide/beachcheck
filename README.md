@@ -1,36 +1,107 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BeachCheck La Ceiba
 
-## Getting Started
+Mobile-first PWA for weather-first beach condition scoring, with community reports as local context.
 
-First, run the development server:
+## Local Setup
 
 ```bash
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Supabase Setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Create a Supabase project.
+2. Open Supabase SQL Editor.
+3. Run `supabase/schema.sql`.
+4. Copy your project URL and anon key into `.env.local`:
 
-## Learn More
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+```
 
-To learn more about Next.js, take a look at the following resources:
+The app falls back to mock data if Supabase is not configured or empty.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploy Next.js to Vercel
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Push this repo to GitHub.
+2. Import the repo in Vercel.
+3. Framework preset: `Next.js`.
+4. Add Environment Variables in Vercel:
 
-## Deploy on Vercel
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+5. Deploy.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy Edge Function
+
+Install and log in to the Supabase CLI, then link the project:
+
+```bash
+supabase login
+supabase link --project-ref your-project-ref
+```
+
+Set Edge Function secrets:
+
+```bash
+supabase secrets set SUPABASE_URL=https://your-project.supabase.co
+supabase secrets set SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+```
+
+Deploy the weather engine:
+
+```bash
+supabase functions deploy update-beach-conditions
+```
+
+## Manual Function Test
+
+```bash
+curl -i -X POST \
+  "https://your-project.supabase.co/functions/v1/update-beach-conditions" \
+  -H "Authorization: Bearer your-anon-key"
+```
+
+Check `beach_conditions` in Supabase after the request.
+
+## Hourly Cron Example
+
+Do not add cron until the Edge Function has been tested manually.
+
+In Supabase SQL Editor, enable `pg_cron` and `pg_net`, then schedule hourly execution:
+
+```sql
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+
+select cron.schedule(
+  'update-beach-conditions-hourly',
+  '0 * * * *',
+  $$
+  select net.http_post(
+    url := 'https://your-project.supabase.co/functions/v1/update-beach-conditions',
+    headers := jsonb_build_object(
+      'Authorization', 'Bearer your-anon-key',
+      'Content-Type', 'application/json'
+    ),
+    body := '{}'::jsonb
+  );
+  $$
+);
+```
+
+Use a dedicated invocation secret later if you want to restrict scheduled access.
+
+## Production Notes
+
+- Never expose `SUPABASE_SERVICE_ROLE_KEY` in Vercel or client code.
+- Use Vercel only for `NEXT_PUBLIC_*` browser-safe variables.
+- Keep weather ingestion in the Edge Function, not the web app.
